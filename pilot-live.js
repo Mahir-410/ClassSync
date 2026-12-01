@@ -1,4 +1,4 @@
-/* ClassSync shared room holds + chat safety UI. Requires the Supabase client
+/* ClassSync shared room holds UI. Requires the Supabase client
    initialized by index.html and the 06_live_pilot_hardening.sql migration. */
 (() => {
   const client = window.classSyncSupabase;
@@ -9,7 +9,6 @@
   const PERIODS = ['P1','P2','P3','P4','P5','P6'];
   const cfg = window.CLASSSYNC_CONFIG || {};
   const semester = cfg.semester || 'Fall 2026';
-  let activeHoldPanel = false;
 
   function installHoldUI() {
     if (!$('cs-live-holds-launch')) {
@@ -49,34 +48,7 @@
   }
   async function releaseHold(id){const {error}=await client.rpc('release_room_hold',{p_hold_id:id});$('cs-hold-status').textContent=error?error.message:'Reservation released.';await loadHolds();}
 
-  function addChatSafety(){
-    const panel=$('cs-random-chat');if(!panel||$('cs-chat-safety'))return;
-    const row=document.createElement('div');row.id='cs-chat-safety';row.style.cssText='display:flex;gap:8px;padding:0 10px 10px';
-    row.innerHTML='<button id="cs-chat-report" type="button" style="background:#9b3434;color:white;border:0;border-radius:7px;padding:7px 9px">Report partner</button><button id="cs-chat-block" type="button" style="background:#5d6870;color:white;border:0;border-radius:7px;padding:7px 9px">Block partner</button>';
-    $('cs-chat-compose')?.insertAdjacentElement('afterend',row);
-    $('cs-chat-report').onclick=()=>reportPartner();$('cs-chat-block').onclick=()=>blockPartner();
-  }
-  async function partnerId(){
-    const room=window.__csCurrentChatRoom;if(!room)return null;
-    const {data,error}=await client.from('random_chat_rooms').select('user_a,user_b,status').eq('id',room).single();
-    if(error||!data||data.status!=='active')return null;
-    return data.user_a===window.__csLiveUser?.id?data.user_b:data.user_a;
-  }
-  async function reportPartner(){
-    const room=window.__csCurrentChatRoom;if(!room){alert('Connect to a chat partner first.');return;}
-    const reason=prompt('Why are you reporting this user? Please provide at least 3 characters.');if(!reason)return;
-    const {error}=await client.rpc('report_chat_user',{p_room_id:room,p_reason:reason.trim()});
-    if(error){alert('Report could not be submitted: '+error.message);return;}
-    alert('Report submitted. This partner has also been blocked.');window.__csCurrentChatRoom=null;
-    $('cs-chat-state').textContent='Chat ended after report. You can find another partner.';$('cs-chat-messages').innerHTML='';
-  }
-  async function blockPartner(){
-    const id=await partnerId();if(!id){alert('Connect to a chat partner first.');return;}
-    if(!confirm('Block this user? You will not be matched with them again.'))return;
-    const {error}=await client.rpc('block_chat_user',{p_user_id:id});if(error){alert('Could not block user: '+error.message);return;}
-    window.__csCurrentChatRoom=null;$('cs-chat-state').textContent='User blocked. You can find another partner.';$('cs-chat-messages').innerHTML='';
-  }
-  const observer=new MutationObserver(()=>{if(window.__csLiveUser){installHoldUI();addChatSafety();}});
+  const observer=new MutationObserver(()=>{if(window.__csLiveUser)installHoldUI();});
   observer.observe(document.body,{childList:true,subtree:true});
-  if(window.__csLiveUser){installHoldUI();addChatSafety();}
+  if(window.__csLiveUser)installHoldUI();
 })();

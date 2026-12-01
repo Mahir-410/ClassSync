@@ -414,19 +414,8 @@ applyUser();draw();
 
 <style>
 #cs-auth-live{margin-top:14px;padding:14px;border:1px solid #d8e2e9;border-radius:14px;background:#fff}
-#cs-auth-live button,#cs-random-chat button{border:0;border-radius:10px;padding:10px 14px;background:#176b55;color:white;font-weight:700;cursor:pointer}
+#cs-auth-live button{border:0;border-radius:10px;padding:10px 14px;background:#176b55;color:white;font-weight:700;cursor:pointer}
 #cs-auth-live small{display:block;color:#667;margin-top:8px}
-#cs-chat-launch{position:fixed;right:22px;bottom:22px;z-index:9998;border:0;border-radius:28px;padding:14px 18px;background:#176b55;color:#fff;font-weight:700;box-shadow:0 5px 24px #0003;cursor:pointer}
-#cs-random-chat{position:fixed;right:20px;bottom:82px;width:min(360px,calc(100vw - 32px));height:480px;max-height:70vh;z-index:9999;background:#fff;border:1px solid #d8e2e9;border-radius:16px;box-shadow:0 8px 32px #0003;display:none;overflow:hidden;color:#17232b}
-#cs-random-chat header{background:#176b55;color:white;padding:13px 15px;display:flex;justify-content:space-between;align-items:center}
-#cs-random-chat header button{padding:5px 10px}
-#cs-chat-state{padding:10px 14px;font-size:13px;color:#53616b;background:#f4f7f8}
-#cs-chat-messages{height:320px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-.cs-chat-msg{max-width:85%;padding:8px 11px;border-radius:12px;background:#eef2f4;overflow-wrap:anywhere;font-size:14px}
-.cs-chat-msg.mine{align-self:flex-end;background:#d9f3e8}
-#cs-chat-compose{display:flex;gap:6px;padding:10px;border-top:1px solid #e5e9ec}
-#cs-chat-compose input{min-width:0;flex:1;border:1px solid #ccd5da;border-radius:9px;padding:9px}
-#cs-chat-compose button{background:#176b55;color:white;border:0;border-radius:9px;padding:8px 12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./classsync-config.js"></script>
@@ -440,7 +429,7 @@ applyUser();draw();
   }
   const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
   window.classSyncSupabase=client;
-  let currentRoom=null, pollHandle=null;
+
   const $id=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function googleLogin(){
@@ -456,7 +445,7 @@ applyUser();draw();
       U={role:data.role,name:data.full_name||session.user.user_metadata?.full_name||session.user.email,bid:data.batch||undefined,code:data.teacher_code||undefined};
       try{localStorage.setItem('cs_user',JSON.stringify(U));}catch(e){}
       if(typeof applyUser==='function')applyUser();
-      page='app'; tab=(ROLETABS[U.role]||ROLETABS.student)[0]; msg=''; draw(); ensureChat();
+      page='app'; tab=(ROLETABS[U.role]||ROLETABS.student)[0]; msg=''; draw();
     };
     await finish();
   }
@@ -491,57 +480,14 @@ applyUser();draw();
     }
   });
   logoutObserver.observe(document.body,{childList:true,subtree:true});
-  function ensureChat(){
-    if(!$id('cs-chat-launch')){
-      const launch=document.createElement('button');launch.id='cs-chat-launch';launch.textContent='💬 Random chat';
-      launch.onclick=()=>{$id('cs-random-chat').style.display='block';};
-      document.body.appendChild(launch);
-      const panel=document.createElement('section');panel.id='cs-random-chat';
-      panel.innerHTML='<header><b>ClassSync Messenger</b><button id="cs-chat-close">×</button></header><div id="cs-chat-state">Connect with another signed-in user.</div><div id="cs-chat-messages"></div><div id="cs-chat-compose"><input id="cs-chat-input" maxlength="1000" placeholder="Write a message…"><button id="cs-chat-send">Send</button></div><div style="display:flex;gap:8px;padding:0 10px 10px"><button id="cs-chat-find">Find someone</button><button id="cs-chat-leave" style="background:#65727b">End chat</button></div>';
-      document.body.appendChild(panel);
-      $id('cs-chat-close').onclick=()=>panel.style.display='none';
-      $id('cs-chat-find').onclick=findPartner;
-      $id('cs-chat-leave').onclick=leaveChat;
-      $id('cs-chat-send').onclick=sendChat;
-      $id('cs-chat-input').onkeydown=e=>{if(e.key==='Enter')sendChat();};
-    }
-  }
-  async function findPartner(){
-    const state=$id('cs-chat-state');state.textContent='Looking for another available user…';
-    const {data,error}=await client.rpc('find_random_chat');
-    if(error){state.textContent='Chat service is not ready. Check the pilot SQL migration and permissions.';console.error(error);return;}
-    const match=data?.[0];
-    if(match?.matched&&match.room_id){currentRoom=match.room_id;window.__csCurrentChatRoom=currentRoom;state.textContent='Connected. Be respectful and do not share sensitive information.';await refreshMessages();startPolling();}
-    else {state.textContent='You are in the waiting queue. Keep this window open; try Find someone again shortly.';currentRoom=null;}
-  }
-  async function refreshMessages(){
-    if(!currentRoom)return;
-    const {data,error}=await client.from('random_chat_messages').select('id,sender_id,body,created_at').eq('room_id',currentRoom).order('created_at',{ascending:true}).limit(100);
-    if(error){console.error(error);return;}
-    const box=$id('cs-chat-messages');box.innerHTML=(data||[]).map(m=>'<div class="cs-chat-msg '+(m.sender_id===window.__csLiveUser?.id?'mine':'')+'">'+esc(m.body)+'</div>').join('');
-    box.scrollTop=box.scrollHeight;
-  }
-  function startPolling(){if(pollHandle)clearInterval(pollHandle);pollHandle=setInterval(refreshMessages,2500);}
-  async function sendChat(){
-    const input=$id('cs-chat-input'),body=input.value.trim();if(!body||!currentRoom)return;
-    input.value='';
-    const {error}=await client.from('random_chat_messages').insert({room_id:currentRoom,sender_id:window.__csLiveUser.id,body});
-    if(error){$id('cs-chat-state').textContent='Message not sent. The chat may have ended.';console.error(error);return;}
-    refreshMessages();
-  }
-  async function leaveChat(){
-    if(currentRoom)await client.rpc('leave_random_chat',{p_room:currentRoom});
-    currentRoom=null;window.__csCurrentChatRoom=null;if(pollHandle)clearInterval(pollHandle);
-    $id('cs-chat-messages').innerHTML='';$id('cs-chat-state').textContent='Chat ended. Find someone to start another conversation.';
-  }
-  // AI remains optional. A failed endpoint must never block timetable, login, or messaging.
+  // AI remains optional. A failed endpoint must never block timetable or login.
   window.classSyncAskAI=async function(message){
     try{
       const {data:{session}}=await client.auth.getSession();if(!session)throw new Error('Sign in required');
       const response=await fetch('/.netlify/functions/ai',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({message})});
       if(!response.ok)throw new Error('AI unavailable');
       return await response.json();
-    }catch(err){console.warn('ClassSync AI disabled for this request:',err);return {available:false,reply:'AI assistance is temporarily unavailable. Your timetable and messenger remain available.'};}
+    }catch(err){console.warn('ClassSync AI disabled for this request:',err);return {available:false,reply:'AI assistance is temporarily unavailable. Your timetable remains available.'};}
   };
 })();
 </script>
