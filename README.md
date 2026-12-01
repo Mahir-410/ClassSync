@@ -28,7 +28,7 @@ This is **deployment-ready source code** deployed at `https://classsync-k4vl.net
 
 | File | Purpose |
 |---|---|
-| `index.html` | Main app (Apon's UI + feature layer). Logo banner, Dashboard button, login gate hook. |
+| `index.html` | Main app. Logo banner, Dashboard button, login gate hook. |
 | `classsync-config.js` | Public Supabase URL + publishable key. |
 | `er-features.js` | Feature tabs: Overview, Announcements, Notifications, Lost & Found, Resources, Events, Profile. |
 | `section-office.js` | Section Office role + PDF export on the Add routine screen. |
