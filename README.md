@@ -8,7 +8,7 @@ This is **deployment-ready source code** deployed at `https://classsync-k4vl.net
 
 | Area | What it does |
 |---|---|
-| Timetable | UU Fall 2026 sample routine (436 class rows, 70 rooms) with free-period planner and back-to-back shift suggestions |
+| Timetable | Added sample routine (436 class rows, 70 rooms) with free-period planner and back-to-back shift suggestions |
 | Authentication | Google OAuth via Supabase Auth. A first-login gate collects an access code, name, and (for students) section |
 | Roles | Admin, Coordinator, Section Office, Teacher, Student — assigned by secret access code at first login |
 | Shift workflow | Request earlier start; teacher approves, then coordinator gives final permission; room/batch/teacher/lunch/lab checks |
