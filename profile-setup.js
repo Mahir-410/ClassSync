@@ -15,7 +15,7 @@
         '<p class="sub" style="margin-bottom:14px">Enter your access code and details to finish signing in.</p>' +
         '<label class="label">Access code</label>' +
         '<input id="csCode" inputmode="numeric" maxlength="3" placeholder="e.g. 100" style="width:100%;margin-bottom:10px">' +
-        '<p class="sub" style="margin:-4px 0 12px">001 Admin · 030 Coordinator · 040 Section Office · 080 Teacher · 100 Student</p>' +
+        '<p class="sub" style="margin:-4px 0 12px">Enter the access code given to you by the administrator.</p>' +
         '<label class="label">Full name</label>' +
         '<input id="csName" placeholder="Your name" style="width:100%;margin-bottom:10px">' +
         '<label class="label">Section / Batch</label>' +
