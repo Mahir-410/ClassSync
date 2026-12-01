@@ -448,14 +448,23 @@ applyUser();draw();
     if(error) alert('Google sign-in could not start: '+error.message);
   }
   async function loadProfile(session){
-    const {data,error}=await client.from('profiles').select('full_name,role,batch,teacher_code').eq('id',session.user.id).single();
-    if(error||!data){alert('Your account profile is not ready. Ask the ClassSync pilot administrator to check Supabase profiles.');return;}
-    if((data.role==='student'||data.role==='cr')&&!data.batch){alert('Your Google account is authenticated, but your batch has not been assigned. Contact the pilot administrator.');return;}
-    window.__csLiveUser={id:session.user.id,email:session.user.email};
-    U={role:data.role,name:data.full_name||session.user.user_metadata?.full_name||session.user.email,bid:data.batch||undefined,code:data.teacher_code||undefined};
-    try{localStorage.setItem('cs_user',JSON.stringify(U));}catch(e){}
-    if(typeof applyUser==='function')applyUser();
-    page='app'; tab=(ROLETABS[U.role]||ROLETABS.student)[0]; msg=''; draw(); ensureChat();
+    const finish=async()=>{
+      const {data,error}=await client.from('profiles').select('full_name,role,batch,teacher_code').eq('id',session.user.id).single();
+      if(error||!data||!data.role)return setupGate(session,finish);
+      if((data.role==='student')&&!data.batch)return setupGate(session,finish);
+      window.__csLiveUser={id:session.user.id,email:session.user.email};
+      U={role:data.role,name:data.full_name||session.user.user_metadata?.full_name||session.user.email,bid:data.batch||undefined,code:data.teacher_code||undefined};
+      try{localStorage.setItem('cs_user',JSON.stringify(U));}catch(e){}
+      if(typeof applyUser==='function')applyUser();
+      page='app'; tab=(ROLETABS[U.role]||ROLETABS.student)[0]; msg=''; draw(); ensureChat();
+    };
+    await finish();
+  }
+  function setupGate(session,finish){
+    return new Promise(resolve=>{
+      if(typeof window.showProfileSetup!=='function'){alert('Profile setup is unavailable.');resolve(false);return;}
+      window.showProfileSetup(client,ok=>{ if(ok){finish().then(()=>resolve(true));}else resolve(false); });
+    });
   }
   function addGoogleButton(){
     const view=$id('view'); if(!view||!view.querySelector('#lg')||view.querySelector('#cs-auth-live'))return;
@@ -540,6 +549,7 @@ applyUser();draw();
 <!-- Merged ER features from the second project. UI panels use the existing ClassSync styles. -->
 <script src="./er-features.js"></script>
 <script src="./section-office.js"></script>
+<script src="./profile-setup.js"></script>
 
 </body>
 </html>
