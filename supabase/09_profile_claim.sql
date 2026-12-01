@@ -1,9 +1,9 @@
 -- Profile claim: lets a signed-in user complete their own profile once.
 -- Run this in Supabase SQL Editor after 08_er_seed.sql.
--- Codes: 001 admin | 030 coord | 040 section office (coord role + Add routine)
---        080 teacher | 100 student
+-- Access codes are stored as MD5 hashes inside the function below.
+-- The plaintext codes are shared only with authorised users.
 
-create or replace function claim_profile(p_name text, p_section text default null, p_code text default '100')
+create or replace function claim_profile(p_name text, p_section text default null, p_code text default null)
 returns void language plpgsql security definer set search_path=public as $$
 declare v_role text; v_name text; v_section text;
 begin
@@ -12,12 +12,13 @@ begin
   if v_name is null then raise exception 'Name is required'; end if;
   v_section := nullif(btrim(coalesce(p_section,'')),'');
 
-  case btrim(coalesce(p_code,''))
-    when '001' then v_role := 'admin';
-    when '030' then v_role := 'coord';
-    when '040' then v_role := 'coord'; -- Section Office uses coord role + Add routine
-    when '080' then v_role := 'teacher';
-    when '100' then v_role := 'student';
+  -- Codes are stored as MD5 hashes so the public repo does not reveal them.
+  case md5(btrim(coalesce(p_code,'')))
+    when 'dc5c7986daef50c1e02ab09b442ee34f' then v_role := 'admin';
+    when '9f9cee5b98b2e350d739b5ebea4576a6' then v_role := 'coord';
+    when '21addf589817401ad295073cf611e4b9' then v_role := 'coord';
+    when '31b7b72368bd13d8bfca653ccbae5693' then v_role := 'teacher';
+    when 'f899139df5e1059396431415e770c6dd' then v_role := 'student';
     else raise exception 'Invalid access code';
   end case;
 
